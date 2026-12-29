@@ -263,7 +263,157 @@ function exportCsv(){
 function importJson(){try{const o=JSON.parse($("#imp").value);if(!o.weeks||!o.profile)throw 0;S=o;save();render();alert("Importato ✅")}catch(e){alert("JSON non valido")}}
 function importFile(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{$("#imp").value=t;importJson()})}
 function render(){nav();({piano:renderPiano,sessione:renderSessione,storico:renderStorico,progressi:renderProgressi,altro:renderAltro}[view])()}
+
+/* ===== v2: funzioni aggiunte da inventario KoW ===== */
+S.bwLog=S.bwLog||[];S.custom=S.custom||[];let openEx={},sessStart=null,sessInt=null,restPaused=false,calMonth=new Date().toISOString().slice(0,7);
+function migrate(){S.weeks.forEach(w=>w.days.forEach(d=>d.exercises.forEach(e=>{e.ss=e.ss||"";e.check=e.check||["Warm-up fatto","Tecnica ok"]}))) }
+migrate();
+function pctOf(e,kg){if(!e.lift||kg===null||kg===undefined)return"";const max=S.profile.maxes[e.lift],bw=S.profile.bw;const tot=LIFTS[e.lift].bw?bw+max:max,cur=LIFTS[e.lift].bw?bw+kg:kg;return Math.round(cur/tot*100)+"%"}
+function suggDetail(e){const s=suggestion(e);if(s===null)return"";const pres=e.prescribed?e.prescribed[0].kg:e.sets[0].kg;const d=pres!==null&&pres!==undefined?Math.round((s-pres)*100)/100:null;
+ return `<div class="sugg">Suggerimento (stima): <b>${fmtKg(s)}</b> ${pctOf(e,s)} del max testato (${e.lift==="squat"?S.profile.maxes[e.lift]:"+"+S.profile.maxes[e.lift]}) per ${e.sets[0].reps} reps @RPE ${e.sets[0].rpe}${d!==null?` · delta vs prescritto: ${d>0?"+":""}${d} kg`:""}. Non sostituisce il prescritto.</div>`}
+function planEx(e,i){
+ const key=selWeek+selDay+i,open=openEx[key];
+ const p=e.sets.map(s=>`${fmtKg(s.kg)}${s.kg!==null&&e.lift?" ("+pctOf(e,s.kg)+")":""}×${s.reps} @${s.rpe}`).join(" · ");
+ return `<div class="card"><div class="row"><b class="grow">${e.ss?`<span class="tag">SS ${e.ss}</span> `:""}${esc(e.name)}</b><span class="tag">${e.cat}</span>
+ <button class="chip" onclick="openEx['${key}']=!openEx['${key}'];render()">${open?"▲ Chiudi":"▼ Espandi"}</button></div>
+ <div class="prescribed" style="font-size:22px">${esc(p)}</div><div class="mut">Recupero ${e.rest}s${e.ss?" · superset "+e.ss:""}</div>
+ ${open?`<div style="margin-top:10px">${e.sets.map((s,j)=>`<div class="set" style="grid-template-columns:22px 1fr 1fr 1fr"><b>${j+1}</b>
+   <input inputmode="decimal" value="${s.kg??""}" placeholder="kg" onchange="editPres(${i},${j},'kg',this.value)">
+   <input inputmode="numeric" value="${s.reps}" onchange="editPres(${i},${j},'reps',this.value)">
+   <input inputmode="decimal" value="${s.rpe}" onchange="editPres(${i},${j},'rpe',this.value)"></div>`).join("")}
+  <div class="row"><label class="mut">Recupero s <input type="number" min="0" value="${e.rest}" style="width:80px" onchange="day().exercises[${i}].rest=+this.value;save()"></label>
+  <label class="mut">Superset <select onchange="day().exercises[${i}].ss=this.value;save();render()"><option value="">—</option>${["A","B","C"].map(g=>`<option ${e.ss===g?"selected":""}>${g}</option>`).join("")}</select></label></div>
+  <div class="row"><button onclick="copyEx(${i})">⧉ Copia</button><button onclick="swapEx(${i})">⇄ Sostituisci</button><button onclick="delEx(${i})">🗑 Rimuovi</button></div>
+  <div class="mut">Checklist: ${e.check.map(c=>esc(c)).join(" · ")}</div></div>`:""}</div>`;
+}
+function editPres(i,j,f,v){day().exercises[i].sets[j][f]=v===""?null:+v;save();render()}
+function copyEx(i){const d=day();d.exercises.splice(i+1,0,JSON.parse(JSON.stringify(d.exercises[i])));save();render()}
+function swapEx(i){const names=[...new Set([...S.weeks.flatMap(w=>w.days.flatMap(d=>d.exercises.map(e=>e.name))),...S.custom])];
+ const n=prompt("Sostituisci con (libreria: "+names.join(", ")+")",day().exercises[i].name);if(!n)return;
+ day().exercises[i].name=n;if(!names.includes(n))S.custom.push(n);save();render()}
+function delEx(i){if(confirm("Rimuovere esercizio dal giorno?")){day().exercises.splice(i,1);save();render()}}
+function addCustom(){const n=$("#customName").value.trim();if(!n)return;const cat=$("#customCat").value;
+ day().exercises.push({name:n,cat,lift:null,rest:90,ss:"",check:["Warm-up fatto"],sets:[{kg:null,reps:10,rpe:10},{kg:null,reps:10,rpe:10}]});
+ if(!S.custom.includes(n))S.custom.push(n);save();render()}
+function renderPiano(){
+ const d=day();let h=selectors()+`<h2>${esc(d.label)}: ${esc(d.name)}</h2>
+ <div class="row"><button class="chip" onclick="day().exercises.forEach((e,i)=>openEx[selWeek+selDay+i]=true);render()">Espandi tutto</button>
+ <button class="chip" onclick="openEx={};render()">Comprimi tutto</button></div>`;
+ ["main","weakness","isolation"].forEach(cat=>{const list=d.exercises.map((e,i)=>[e,i]).filter(([e])=>e.cat===cat);if(!list.length)return;
+  h+=`<h3>${cat}</h3>`+list.map(([e,i])=>planEx(e,i)).join("")});
+ h+=`<div class="card"><h3>Aggiungi esercizio custom</h3><div class="row">
+  <input id="customName" class="grow" placeholder="Nome esercizio">
+  <select id="customCat"><option>main</option><option>weakness</option><option selected>isolation</option></select>
+  <button class="primary" onclick="addCustom()">+ Aggiungi</button></div>
+  <div class="mut">Libreria: ${[...new Set(S.weeks.flatMap(w=>w.days.flatMap(x=>x.exercises.map(e=>e.name))))].length} esercizi nel piano${S.custom.length?" · custom: "+S.custom.map(esc).join(", "):""}</div></div>
+ <details class="card"><summary><b>Settimana intera: ${esc(week().name)}</b> (espandi)</summary>
+ ${week().days.map(x=>`<h3>${esc(x.label)}: ${esc(x.name)}</h3>`+x.exercises.map(e=>`<div class="mut">${e.ss?"SS"+e.ss+" ":""}<b style="color:var(--txt)">${esc(e.name)}</b> [${e.cat}] ${e.sets.map(s=>fmtKg(s.kg)+"×"+s.reps+" @"+s.rpe).join(" · ")}</div>`).join("")).join("")}</details>
+ <button class="primary" style="width:100%" onclick="startSession()">▶ Inizia sessione</button>`;
+ $("#app").innerHTML=h;
+}
+const _startSession=startSession;
+startSession=function(date){_startSession(date);sessStart=Date.now();clearInterval(sessInt);
+ sessInt=setInterval(()=>{const el=$("#sessTimer");if(el&&sessStart){const s=Math.floor((Date.now()-sessStart)/1000);el.textContent="⏱ Sessione "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}},1000);render()};
+const _renderSessione=renderSessione;
+renderSessione=function(){_renderSessione();if(!draft)return;
+ const done=draft.exercises.filter(e=>e.sets.some(s=>s.kg!=="")).length;
+ const head=document.querySelector("#app .card");
+ if(head)head.insertAdjacentHTML("beforeend",`<div class="row"><b id="sessTimer">⏱ Sessione 0:00</b><span class="tag">${done}/${draft.exercises.length} esercizi</span>
+ <button class="chip" onclick="startTimer(timerLeft+15)">+15s</button><button class="chip" onclick="startTimer(Math.max(0,timerLeft-15))">−15s</button>
+ <button class="chip" onclick="restPaused=!restPaused;if(restPaused)clearInterval(timerInt);else startTimer(timerLeft)">${restPaused?"▶ Riprendi":"⏸ Pausa"}</button>
+ ${[60,90,120,180,240,300].map(s=>`<button class="chip" onclick="startTimer(${s})">${s/60}'</button>`).join("")}</div>`);
+ draft.exercises.forEach((e,i)=>{const card=document.querySelectorAll("#app .card")[i+1];if(!card)return;
+  const sugg=card.querySelector(".sugg");if(sugg)sugg.outerHTML=suggDetail(e);
+  const pres=card.querySelector(".prescribed");if(pres&&e.lift)pres.innerHTML+=" <small>"+e.prescribed.map(s=>s.kg!==null?pctOf(e,s.kg):"").filter(Boolean).join(" · ")+"</small>";
+  if(e.ss)card.querySelector("b").insertAdjacentHTML("beforebegin",`<span class="tag">SS ${e.ss}</span> `);
+  e.check=e.check||["Warm-up fatto","Tecnica ok"];e.checked=e.checked||{};
+  card.insertAdjacentHTML("beforeend",`<div class="row" style="margin-top:8px">${e.check.map((c,j)=>`<label class="chip ${e.checked[j]?"on":""}"><input type="checkbox" ${e.checked[j]?"checked":""} onchange="draft.exercises[${i}].checked=draft.exercises[${i}].checked||{};draft.exercises[${i}].checked[${j}]=this.checked;render()"> ${esc(c)}</label>`).join("")}</div>`);
+ });};
+const _startTimer=startTimer;
+startTimer=function(sec){restPaused=false;_startTimer(sec);
+ const iv=setInterval(()=>{if(timerLeft<=0){clearInterval(iv);if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator();o.frequency.value=880;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.35)}catch(e){}}},500)};
+function svgChart(points,label){if(points.length<2)return `<div class="mut">Servono almeno 2 sessioni per il grafico ${label}.</div>`;
+ const w=320,h=110,mx=Math.max(...points.map(p=>p[1]))*1.05,mn=Math.min(...points.map(p=>p[1]))*.95;
+ const xy=points.map((p,i)=>[10+i*(w-20)/(points.length-1),h-10-(p[1]-mn)/(mx-mn||1)*(h-25)]);
+ return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;background:#101722;border-radius:10px">
+ <polyline fill="none" stroke="#f5c518" stroke-width="2.5" points="${xy.map(p=>p.join(",")).join(" ")}"/>
+ ${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#f5c518"><title>${points[i][0]}: ${points[i][1]}</title></circle>`).join("")}
+ <text x="10" y="14" fill="#9aa7b8" font-size="11">${label} · ultimo ${points[points.length-1][1]}</text></svg>`}
+function renderProgressi(){
+ const ss=[...S.sessions].sort((a,b)=>a.date.localeCompare(b.date));
+ const weeks={};ss.forEach(s=>{const d=new Date(s.date),k=s.date.slice(0,7);weeks[k]=(weeks[k]||0)+1});
+ const last4=ss.filter(s=>(Date.now()-new Date(s.date))<28*864e5).length;
+ let h=`<h2>Progressi</h2><div class="kpis">
+  <div class="kpi"><span class="mut">Totale testato</span><b>${total()} kg</b></div>
+  <div class="kpi"><span class="mut">Sessioni / ultime 4 sett.</span><b>${S.sessions.length} / ${last4}</b></div>
+  <div class="kpi"><span class="mut">Compliance (target 5/sett.)</span><b>${Math.min(100,Math.round(last4/20*100))}%</b></div>
+  <div class="kpi"><span class="mut">Peso corporeo</span><b>${S.profile.bw} kg</b></div></div>`;
+ Object.keys(LIFTS).forEach(l=>{let best=null;const pts=[];
+  ss.forEach(s=>{let top=null;s.exercises.filter(e=>e.lift===l).forEach(e=>e.sets.forEach(x=>{if(x.kg===""||!x.reps)return;
+   const est=e1rmEst(l,+x.kg,+x.reps,+x.rpe||10);if(!top||est>top)top=est;
+   if(!best||est>best.est)best={est,kg:+x.kg,reps:x.reps,date:s.date}}));
+   if(top)pts.push([s.date,top])});
+  h+=`<div class="card"><b>${LIFTS[l].name}</b><div class="prescribed">${l==="squat"?S.profile.maxes[l]:"+"+S.profile.maxes[l]} <small>max testato</small></div>
+  ${svgChart(pts,"e1RM stimata "+LIFTS[l].name)}
+  <div class="mut">${best?`Miglior set: ${fmtKg(best.kg)}×${best.reps} (${best.date}) · e1RM stimata ${best.est} kg (stima)`:"Nessun set loggato."}</div></div>`});
+ const vol=ss.map(s=>[s.date,s.exercises.reduce((a,e)=>a+e.sets.reduce((b,x)=>b+(+x.kg||0)*(+x.reps||0),0),0)]);
+ h+=`<div class="card"><b>Volume sessione (kg×reps aggiunti)</b>${svgChart(vol,"volume")}</div>`;
+ $("#app").innerHTML=h;
+}
+function renderStorico(){
+ const ss=[...S.sessions].sort((a,b)=>b.date.localeCompare(a.date));
+ const [y,m]=calMonth.split("-").map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate();
+ const trained=new Set(S.sessions.map(s=>s.date));
+ let cal=`<div class="card"><div class="row"><button class="chip" onclick="calShift(-1)">◀</button><b class="grow" style="text-align:center">${calMonth}</b><button class="chip" onclick="calShift(1)">▶</button></div>
+ <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">`;
+ for(let i=0;i<(first.getDay()+6)%7;i++)cal+="<span></span>";
+ for(let d=1;d<=days;d++){const ds=`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  cal+=`<span style="padding:8px;border-radius:8px;${trained.has(ds)?"background:var(--acc);color:#111;font-weight:800":"background:var(--card2)"}">${d}</span>`}
+ cal+="</div><div class='mut'>Giorni evidenziati = sessione registrata.</div></div>";
+ $("#app").innerHTML=`<h2>Storico (${ss.length})</h2>`+cal+(ss.length?ss.map(s=>`<div class="card">
+  <div class="row"><b class="grow">${s.date} — ${esc(s.day)}</b><span class="tag">${esc(s.week)}</span></div>
+  ${s.exercises.filter(e=>e.sets.length).map(e=>`<div><b>${esc(e.name)}</b>: ${e.sets.map(x=>`${fmtKg(x.kg===""?null:+x.kg)}×${x.reps}${x.rpe?" @"+x.rpe:""} (${x.color})`).join(" · ")}</div>`).join("")}
+  ${s.notes?`<div class="mut">${esc(s.notes)}</div>`:""}
+  <div class="row"><button onclick="editSession('${s.id}')">✏️ Modifica / data</button><button onclick="delSession('${s.id}')">🗑 Elimina</button></div></div>`).join("")
+  :`<div class="card">Nessuna sessione salvata.</div>`);
+}
+function calShift(n){let[y,m]=calMonth.split("-").map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}calMonth=y+"-"+String(m).padStart(2,"0");render()}
+function plates(target,bar){let side=(target-bar)/2;const out=[];[25,20,15,10,5,2.5,1.25].forEach(p=>{while(side>=p-1e-9){out.push(p);side=Math.round((side-p)*100)/100}});
+ return out.length?out.join(" + ")+" per lato"+(side>0?` (resto ${side})`:""):"solo bilanciere"}
+function renderStrumenti(){
+ $("#app").innerHTML=`<h2>Strumenti</h2>
+ <div class="card"><h3>Calcolatore RPE / 1RM</h3>
+ <label class="mut">Lift</label><select id="tLift" style="width:100%">${Object.keys(LIFTS).map(l=>`<option value="${l}">${LIFTS[l].name} (max ${l==="squat"?S.profile.maxes[l]:"+"+S.profile.maxes[l]})</option>`).join("")}</select>
+ <div class="row"><input id="tReps" type="number" value="5" placeholder="reps" class="grow"><input id="tRpe" type="number" step="0.5" value="8" placeholder="RPE" class="grow">
+ <button class="primary" onclick="calcRpe()">Calcola peso</button></div><div id="tOut" class="prescribed" style="font-size:22px"></div>
+ <div class="row"><input id="tKg" type="number" step="0.5" placeholder="kg set" class="grow"><input id="tReps2" type="number" placeholder="reps" class="grow"><input id="tRpe2" type="number" step="0.5" placeholder="RPE" class="grow">
+ <button onclick="calcE1()">Stima e1RM</button></div><div id="tOut2" class="mut"></div></div>
+ <div class="card"><h3>Warm-up + tentativi PR</h3>
+ <div class="row"><input id="wTarget" type="number" step="2.5" value="125" class="grow"><button class="primary" onclick="calcWarm()">Genera</button></div>
+ <div id="wOut" class="mut"></div></div>
+ <div class="card"><h3>Calcolatore dischi</h3>
+ <div class="row"><input id="pTarget" type="number" step="2.5" value="100" class="grow"><input id="pBar" type="number" value="20" style="width:90px">
+ <button class="primary" onclick="document.querySelector('#pOut').textContent=plates(+document.querySelector('#pTarget').value,+document.querySelector('#pBar').value)">Calcola</button></div>
+ <div id="pOut" class="prescribed" style="font-size:20px"></div><div class="mut">Per squat/bilanciere. Per belt: stessi dischi totali aggiunti.</div></div>
+ <div class="card"><h3>Peso corporeo</h3>
+ <div class="row"><input id="bwIn" type="number" step="0.1" placeholder="kg oggi" class="grow"><button class="primary" onclick="logBw()">Registra</button></div>
+ ${svgChart([...S.bwLog].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.kg]),"peso corporeo")}
+ <div class="mut">${[...S.bwLog].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(x=>x.date+": "+x.kg+" kg").join(" · ")||"Nessun peso registrato."}</div></div>`;
+}
+function calcRpe(){const l=$("#tLift").value,reps=+$("#tReps").value,rpe=+$("#tRpe").value;
+ const kg=suggestion({lift:l,sets:[{reps,rpe}]});$("#tOut").textContent=fmtKg(kg)+" ("+pctOf({lift:l},kg)+")"}
+function calcE1(){const l=$("#tLift").value;$("#tOut2").textContent="e1RM stimata: "+e1rmEst(l,+$("#tKg").value,+$("#tReps2").value,+$("#tRpe2").value||10)+" kg (stima, non max testato)"}
+function calcWarm(){const t=+$("#wTarget").value;
+ const steps=[[40,5],[55,3],[70,2],[82,1],[90,1]].map(([p,r])=>`${Math.round(t*p/100/2.5)*2.5}×${r} (${p}%)`).join(" · ");
+ $("#wOut").innerHTML=`Warm-up: ${steps}<br>Tentativi: <b>${Math.round(t*.92/2.5)*2.5} → ${Math.round(t*.97/2.5)*2.5} → ${t}</b> (terzo solo se il secondo vola)`}
+function logBw(){const v=+$("#bwIn").value;if(!v)return;S.bwLog.push({date:new Date().toISOString().slice(0,10),kg:v});S.profile.bw=v;save();render()}
+function nav(){const items=[["piano","📋 Piano"],["sessione","🏋️ Sessione"],["storico","🕘 Storico"],["progressi","📈 Progressi"],["strumenti","🧮 Strumenti"],["altro","⚙️ Altro"]];
+ $("#nav").innerHTML=items.map(([v,l])=>`<button class="${view===v?"on":""}" onclick="go('${v}')">${l}</button>`).join("");
+ $("#headSub").textContent=`BW ${S.profile.bw} kg · Pull +${S.profile.maxes.pull} · Dip +${S.profile.maxes.dip} · MU +${S.profile.maxes.mu} · Squat ${S.profile.maxes.squat} · Totale ${total()}`;}
+function render(){nav();({piano:renderPiano,sessione:renderSessione,storico:renderStorico,progressi:renderProgressi,strumenti:renderStrumenti,altro:renderAltro}[view]||renderPiano)()}
 render();
+
 </script>
 </body>
 </html>

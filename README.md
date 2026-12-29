@@ -27,3 +27,10 @@ Carichi main prescritti inseriti 2026-12-29; weakness/isolation senza kg, da rie
 - Un nome per lift (Competition Squat), back-off per ogni main.
 - e1RM solo come stima etichettata, ancorata ai max testati.
 - Storico, progressi per esercizio, import/export JSON, export CSV.
+
+## v2 (29 dic 2026)
+Inventario funzioni KoW in KOW-FEATURES.md. Aggiunti: espandi/comprimi piano e settimana intera,
+edit prescritto, copia/swap/rimuovi/custom exercise, superset, checklist, %1RM, dettaglio suggerimento,
+timer sessione, rest timer pausa/+/-15/preset/vibrazione, grafici SVG progressi/volume, compliance,
+calendario storico, strumenti (RPE/1RM, warm-up+tentativi PR, dischi, log peso corporeo).
+Dati compatibili: stessa chiave localStorage streetlifting-vadym-v1.
