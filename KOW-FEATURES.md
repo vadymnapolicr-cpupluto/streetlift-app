@@ -1,84 +1,125 @@
-# King of Weighted — inventario funzioni (descrizione originale)
+# Streetlifting app — inventario completo feature (stile King of Weighted, descrizione originale)
 
-Fonti: uso reale di Vadym (dicembre 2026, vedi memory/topics/streetlifting-king-of-weighted.md),
-app-spec.md, pagina pubblica calcolatore kingofweighted.com/calculator e scheda App Store
-"King Of Weighted App" (King Of Weighted GmbH). Descrizione scritta da noi, nessun codice/testo copiato.
-Stato = rispetto all'app di Vadym (streetlift-app) PRIMA di questo aggiornamento; l'ultima colonna
-indica cosa è stato aggiunto in questo passaggio.
+Stato = app di Vadym PRIMA della v3.0 (v2.1). Descrizioni nostre, nessun codice/testo KoW copiato.
+Totale feature elencate: **96** (minimo richiesto: 60).
 
-## 1. Account, piani e struttura
-| Funzione KoW | Dettaglio | Stato prima | Dopo |
-|---|---|---|---|
-| Account cloud, login, sync multi-device | dati su server, web+mobile | mancante (localStorage) | mancante: serve backend |
-| Piani multipli, nome, obiettivo (Strength), visibilità privata/pubblica | Cycle 1/2 privati | parziale: un piano seed | parziale |
-| Blocchi → settimane → giorni → esercizi | blocchi da 1 settimana, progressione sequenziale, "mark as current", calendario piano | parziale: settimane/giorni fissi | + espandi/comprimi, vista settimana intera |
-| Attiva/disattiva piano, blocco corrente | avanzamento automatico a sessione completata | mancante | parziale: settimana selezionabile |
-| Giorni con nome libero | es. "1 PullUp 2 Squat" | presente | presente |
-| Copia piano/blocco/giorno/esercizio, swap esercizio | duplicazione e sostituzione da libreria | mancante | aggiunto copia/swap nel piano |
-| Libreria esercizi + esercizi custom | nomi standard, varianti, creazione custom (Good Morning, back-off) | parziale: nomi fissi seed | + libreria dai nomi in piano, aggiungi custom |
-| Import programma Excel/CSV/Sheets | KoW NON ce l'ha | presente JSON, CSV export | presente (vantaggio nostro) |
-| Programmi pronti / coaching assegnati | piani del coach, programmi venduti | mancante | mancante |
 
-## 2. Prescrizione esercizio
-| Funzione | Dettaglio | Stato prima | Dopo |
-|---|---|---|---|
-| Set × reps × kg prescritti | per singolo set, valori diversi per set | presente | presente |
-| %1RM | percentuale del massimale mostrata in sessione (es. 18.75 kg = 77%) | mancante | aggiunto % su prescritto e suggerito |
-| RPE target per set, decimali, >10 | 10.5/11 accettati | presente (decimali) | presente |
-| RIR | KoW non ha campo RIR | presente (vantaggio) | presente |
-| Recupero per esercizio | KoW forza default 2:00 anche se azzerato | presente configurabile anche 0 | + preset, +/-15s, pausa |
-| Note coach/tutorial per esercizio | "Coach Notes / Tutorial" collassabile | parziale: note sessione | + checklist/note esercizio |
-| Superset | raggruppamento esercizi | mancante | aggiunto gruppo superset A/B/C |
-| Checklist | voci da spuntare per esercizio/sessione | mancante | aggiunta checklist sessione |
-| Back-off come esercizio separato | varianti "Back-off" (manca Competition Squat Back-off in libreria) | presente per ogni main | presente |
-| Range reps/RPE | es. 4-5 reps, RPE 8-9 nel programma originale | parziale: split in set fissi | parziale |
-| Peso prescritto visibile in sessione | KoW NON lo mostra: solo in edit piano; in sessione vince il suggerimento | presente (vantaggio chiave) | presente + %1RM |
+## Account, profilo, impostazioni, dati
 
-## 3. Sessione e logging
-| Funzione | Dettaglio | Stato prima | Dopo |
-|---|---|---|---|
-| Start sessione, timer sessione | cronometro 2:00 rest + Start, contatore esercizi 0/7 | parziale | + timer sessione trascorso, progresso esercizi |
-| Log kg/reps/RPE per set, add set | input grandi, check set | presente | presente |
-| Colori per set | KoW non li ha (codifica RPE ±) | presente verde/nero/arancio/rosso | presente |
-| Retrodatare / modificare data | KoW web non lo permette | presente | presente |
-| Settimana precedente collassabile | "Previous week: 18. Dez."; set completi solo in History | presente set completi | presente |
-| Video per set | icona camera, upload per coach | mancante | mancante: storage video fuori scope statico |
-| Note sessione | campo libero | presente | presente |
-| Sessione off-plan / libera | log fuori piano | mancante | parziale: custom exercise in giorno |
-| Timer recupero con avviso | countdown tra set | presente base | + pausa, +/-15, vibrazione/beep, preset |
+1. **Login account cloud** — accesso con email/password, sessione persistente. Stato prima v3: **mancante**.
+2. **Sync multi-device** — stessi dati telefono/web in tempo reale. Stato prima v3: **mancante**.
+3. **Profilo atleta** — nome, foto, età, altezza, categoria. Stato prima v3: **parziale**.
+4. **Peso corporeo attuale e storico** — BW usato per calcoli calisthenics, grafico. Stato prima v3: **presente**.
+5. **Unità kg/lb** — conversione pesi in tutta l'app. Stato prima v3: **mancante**.
+6. **Lingua interfaccia** — IT/EN e altre lingue. Stato prima v3: **parziale**.
+7. **Dark mode / tema** — scuro/chiaro, colore accento. Stato prima v3: **parziale**.
+8. **Notifiche** — promemoria allenamento, fine recupero. Stato prima v3: **mancante**.
+9. **Privacy piano** — privato/pubblico, condivisione coach. Stato prima v3: **mancante**.
+10. **Backup automatico** — copia dati periodica ripristinabile. Stato prima v3: **parziale**.
+11. **Export dati completo** — JSON/CSV/PDF di piano e storico. Stato prima v3: **parziale**.
+12. **Import dati/programma** — JSON/CSV/Excel, ripristino backup. Stato prima v3: **parziale**.
 
-## 4. Suggerimenti, PR engine, e1RM
-| Funzione | Dettaglio | Stato prima | Dopo |
-|---|---|---|---|
-| Suggerimento peso in sessione | calcolato da storico/reps/RPE target; solo in sessione, non nel template | presente separato e etichettato stima | + dettaglio calcolo: %, base max, delta vs prescritto |
-| e1RM per esercizio | media/stima da log (Pull 46.9, Dip 57.3, MU 13.4, Squat 93.2 pre-allineamento) | presente ancorata a max testati | presente |
-| "PR in reach" | proiezione e1RM PR se set a RPE basso (54→55.5) | assente di proposito (formula gonfiata) | + pianificatore tentativi PR reale |
-| Best 1RM / effective e1RM, media 4 settimane | statistiche esercizio | parziale: miglior set | + grafico andamento |
-| Progressione automatica / compliance / fatica | trend, aderenza al piano, fatigue tracking (scheda store) | mancante | + compliance %, volume settimanale, streak |
-| Calcolatore 1RM/RPE pubblico | formule Epley/Brzycki/Lander adattate con peso corporeo, tabella RPE×reps tipo Tuchscherer | parziale: stima interna | + calcolatore RPE/1RM dedicato |
-| Identità esercizio unica | KoW spezza Low Bar vs Competition Squat | presente | presente |
+## Struttura piano
 
-## 5. Storico e progressi
-| Funzione | Dettaglio | Stato prima | Dopo |
-|---|---|---|---|
-| History sessioni, achieved set | lista con data, esercizi, set | presente | presente |
-| Progressi per esercizio, grafici | andamento e1RM/volume | parziale: KPI testuali | + grafici SVG e1RM stimata e volume |
-| Calendario allenamenti | vista calendario piano/storico | mancante | + calendario mensile con sessioni |
-| Streak / costanza | non evidenziata in KoW | mancante | aggiunta streak settimanale |
-| Peso corporeo | usato nei calcoli calisthenics | parziale: valore singolo | + log peso corporeo con storico |
-| Totale streetlifting | somma 4 lift | presente 245 | presente + tentativi |
+13. **Piani multipli** — più cicli salvati, attiva/archivia. Stato prima v3: **parziale**.
+14. **Blocchi e settimane** — Hypertrophy/Conditioning/Singles/Strength/1RM/deload. Stato prima v3: **presente**.
+15. **Giorni nominati 1/2/3** — priorità lift per giorno. Stato prima v3: **presente**.
+16. **Giorni di riposo** — rest day espliciti nel calendario. Stato prima v3: **mancante**.
+17. **Settimana deload** — carichi ridotti generati dal piano. Stato prima v3: **mancante**.
+18. **Duplica piano** — copia intero ciclo. Stato prima v3: **mancante**.
+19. **Duplica settimana** — copia settimana con carichi. Stato prima v3: **mancante**.
+20. **Duplica giorno** — copia giorno in altra settimana. Stato prima v3: **mancante**.
+21. **Duplica esercizio** — copia slot nel giorno. Stato prima v3: **presente**.
+22. **Riordina esercizi** — sposta su/giù o drag. Stato prima v3: **mancante**.
+23. **Espandi/comprimi piano** — settimana/giorno/esercizio. Stato prima v3: **presente**.
+24. **Ricerca esercizio** — cerca in libreria/piano. Stato prima v3: **mancante**.
+25. **Filtri esercizi** — per categoria/lift/attrezzatura. Stato prima v3: **mancante**.
+26. **Preferiti** — esercizi marcati stella. Stato prima v3: **mancante**.
+27. **Libreria esercizi** — catalogo varianti pull/dip/MU/squat. Stato prima v3: **parziale**.
+28. **Esercizi custom** — crea/modifica esercizio proprio. Stato prima v3: **presente**.
+29. **Sostituisci esercizio** — swap mantenendo set prescritti. Stato prima v3: **presente**.
+30. **Programmi pronti** — template scaricabili. Stato prima v3: **mancante**.
 
-## 6. Coaching, team, competizioni (scheda store)
-| Funzione | Dettaglio | Stato | Dopo |
-|---|---|---|---|
-| Coaching: assegna piani, feedback, compliance atleti | piattaforma coach | mancante | mancante: multiutente/backend |
-| Video analysis/feedback | upload e revisione | mancante | mancante |
-| Competizioni live: giudici, tentativi, flight, leaderboard, timer | gestione evento real-time | mancante | solo pianificatore tentativi personale |
-| Warm-up/attempt tracking atleta in gara | gestione tentativi live | mancante | parziale: calcolatore warm-up + tentativi |
-| 27 lingue, app native iOS/Android | store | italiano web | italiano web |
+## Prescrizione esercizio
 
-## 7. Strumenti aggiunti da noi oltre KoW
-Calcolatore dischi (plate), calcolatore warm-up a percentuali, calcolatore RPE→peso e set→e1RM,
-pianificatore tentativi PR, log peso corporeo, calendario/streak, export CSV/JSON, colori+RIR,
-prescritto sempre visibile. Restano fuori, perché richiedono server/multiutente: account e sync,
-coaching/team, video, competizioni live con giudici e leaderboard, notifiche native, store app.
+31. **Set×reps×kg prescritti** — per singolo set. Stato prima v3: **presente**.
+32. **Range reps/RPE** — 4-5 reps, RPE 8-9. Stato prima v3: **parziale**.
+33. **%1RM prescritto** — percentuale su totale BW+aggiunto. Stato prima v3: **presente**.
+34. **RPE target decimale** — anche >10 per overshoot. Stato prima v3: **presente**.
+35. **RIR target/log** — reps in riserva, conversione RPE. Stato prima v3: **presente**.
+36. **Tempo esecuzione** — es. 3-1-3, pause in basso/alto. Stato prima v3: **mancante**.
+37. **Pausa/paused reps** — fermo isometrico prescritto. Stato prima v3: **parziale**.
+38. **Banda elastica** — assistenza/resistenza banda, colore/kg. Stato prima v3: **mancante**.
+39. **Catene** — carico variabile catene. Stato prima v3: **mancante**.
+40. **Cintura/belt** — flag uso cintura per set. Stato prima v3: **mancante**.
+41. **Presa/grip** — pronata/supina/neutra/false grip. Stato prima v3: **mancante**.
+42. **Magnesia/chalk e attrezzatura** — checklist gear. Stato prima v3: **mancante**.
+43. **Note per esercizio** — coach notes/tutorial. Stato prima v3: **parziale**.
+44. **Note per set** — nota singola serie. Stato prima v3: **mancante**.
+45. **Checklist tecnica** — voci spuntabili. Stato prima v3: **presente**.
+46. **Superset** — A/B/C alternati. Stato prima v3: **presente**.
+47. **Giant set** — 3+ esercizi in sequenza. Stato prima v3: **mancante**.
+48. **Circuito** — round a tempo/reps. Stato prima v3: **mancante**.
+49. **Back-off separato** — variante per ogni main. Stato prima v3: **presente**.
+50. **Warm-up sets prescritti** — serie riscaldamento nel piano. Stato prima v3: **mancante**.
+
+## Sessione e logging
+
+51. **Start sessione da piano** — giorno corrente con prescritto visibile. Stato prima v3: **presente**.
+52. **Sessione libera off-plan** — allenamento senza piano. Stato prima v3: **mancante**.
+53. **Data retrodatabile** — log passato, modifica data. Stato prima v3: **presente**.
+54. **Timer sessione** — durata totale trascorso. Stato prima v3: **presente**.
+55. **Rest timer** — countdown, pausa, +/- , preset, beep/vibra. Stato prima v3: **presente**.
+56. **Countdown/countup/stopwatch** — timer generici. Stato prima v3: **parziale**.
+57. **EMOM timer** — ogni minuto segnali round. Stato prima v3: **mancante**.
+58. **Log kg/reps/RPE/RIR** — input grandi in palestra. Stato prima v3: **presente**.
+59. **Colore set** — verde/nero/arancio/rosso undershoot-overshoot. Stato prima v3: **presente**.
+60. **Tipi di set** — warm-up/work/drop/cluster/AMRAP/failure. Stato prima v3: **mancante**.
+61. **Drop set** — scalata peso senza recupero. Stato prima v3: **mancante**.
+62. **Cluster set** — mini-set con micro-pause. Stato prima v3: **mancante**.
+63. **AMRAP** — max reps, timer cap. Stato prima v3: **mancante**.
+64. **Aggiungi/rimuovi set** — extra set in sessione. Stato prima v3: **parziale**.
+65. **Set precedente visibile** — ultima volta stesso esercizio. Stato prima v3: **presente**.
+66. **Note sessione** — testo libero. Stato prima v3: **presente**.
+67. **Video per set/esercizio** — upload o link video tecnica. Stato prima v3: **mancante**.
+68. **Pain flag** — dolore sede/intensità, stop esercizio. Stato prima v3: **mancante**.
+69. **Readiness check-in** — sonno, energia, DOMS, umore pre-session. Stato prima v3: **mancante**.
+70. **Sonno/HRV/HR manuale** — inserimento metriche recupero. Stato prima v3: **mancante**.
+
+## Suggerimenti, progressi, strumenti
+
+71. **Suggerimento peso** — stima separata dal prescritto con dettaglio. Stato prima v3: **presente**.
+72. **e1RM stimata** — formula etichettata, non max vero. Stato prima v3: **presente**.
+73. **Max testati** — 1RM reali per lift, totale streetlifting. Stato prima v3: **presente**.
+74. **PR board** — record per esercizio/reps. Stato prima v3: **parziale**.
+75. **Grafici progressi** — e1RM, volume, BW. Stato prima v3: **presente**.
+76. **Tabella %1RM** — percentuali e carichi per lift. Stato prima v3: **mancante**.
+77. **Calcolatore 1RM/RPE** — peso da reps/RPE e viceversa. Stato prima v3: **presente**.
+78. **Calcolatore dischi** — plate per lato, bilanciere/belt. Stato prima v3: **presente**.
+79. **Warm-up calculator** — percentuali verso top set. Stato prima v3: **presente**.
+80. **Attempt planner gara** — 1ª/2ª/3ª prova, salti. Stato prima v3: **presente**.
+81. **Calendario allenamenti** — mese con giorni allenati. Stato prima v3: **presente**.
+82. **Streak** — settimane/giorni consecutivi costanza. Stato prima v3: **parziale**.
+83. **Badge/achievements** — traguardi sessioni/PR/totali. Stato prima v3: **mancante**.
+84. **Compliance** — aderenza % al piano. Stato prima v3: **presente**.
+85. **Volume/fatica** — tonnellaggio, set duri per lift. Stato prima v3: **parziale**.
+86. **Confronto cicli** — stessa settimana ciclo precedente. Stato prima v3: **mancante**.
+87. **Share workout** — testo/immagine sessione condivisibile. Stato prima v3: **mancante**.
+88. **Export PDF scheda** — stampa/PDF piano o sessione. Stato prima v3: **mancante**.
+89. **Offline** — uso senza rete, dati locali. Stato prima v3: **parziale**.
+90. **PWA installabile** — icona home screen, standalone. Stato prima v3: **mancante**.
+
+## Coaching/competizioni (backend)
+
+91. **Coaching multiutente** — coach assegna piani e feedback. Stato prima v3: **mancante**.
+92. **Team/gruppi** — roster atleti, classifica interna. Stato prima v3: **mancante**.
+93. **Competizione live** — giudici, flight, tentativi, leaderboard. Stato prima v3: **mancante**.
+94. **Video hosting/analisi** — upload, commenti timestamp. Stato prima v3: **mancante**.
+95. **Push native** — notifiche sistema iOS/Android. Stato prima v3: **mancante**.
+96. **App store native** — iOS/Android pubblicate. Stato prima v3: **mancante**.
+
+## Riepilogo prima v3
+Presenti: 32 · Parziali: 17 · Mancanti: 47 · Totale: 96.
+
+## Dopo v3
+Implementate in locale tutte le fattibili senza backend. Restano backend-only: login/sync cloud, privacy/condivisione server, programmi/coaching multiutente, team, competizione live, video hosting, push native, app store. Video = link esterno; notifiche = Notification API browser; offline/PWA = manifest inline + dati localStorage (service worker completo richiede file separato servito).

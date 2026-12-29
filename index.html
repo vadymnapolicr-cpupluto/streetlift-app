@@ -28,19 +28,21 @@ nav button{flex:1;background:none;border:0;border-radius:0;min-height:64px;font-
 .mut{color:var(--mut);font-size:13px}.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--card2);font-size:12px;color:var(--mut)}
 textarea{width:100%;min-height:110px} .timer{font-size:34px;font-weight:850;text-align:center}
 .ver{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--acc);color:#111;font-size:12px;font-weight:800;vertical-align:middle}.verbtn{min-height:36px;padding:6px 12px;border-radius:999px;font-size:13px}footer{padding:18px 16px 28px;text-align:center;color:var(--mut);font-size:13px}.chg{margin:8px 0 0;padding-left:20px}.chg li{margin:4px 0;color:#c8d3e2;font-size:14px}
+@media print{nav,header,footer,button{display:none!important}body{background:#fff;color:#000;padding:0}.card{break-inside:avoid;border-color:#ccc}}
 @media(max-width:520px){.set{grid-template-columns:22px 1fr 1fr 1fr 1fr 38px;gap:4px}.prescribed{font-size:26px}}
 </style>
 </head>
 <body>
-<header><div class="row"><h1 class="grow">🏋️ Streetlifting <span class="ver">v2.1</span></h1><button class="verbtn" onclick="goChangelog()" aria-label="Novità e modifiche">Novità</button></div><div class="sub" id="headSub"></div><div class="sub">Versione v2.1 · Build 2026-12-29</div></header>
+<header><div class="row"><h1 class="grow">🏋️ Streetlifting <span class="ver">v3.0</span></h1><button class="verbtn" onclick="goChangelog()" aria-label="Novità e modifiche">Novità</button></div><div class="sub" id="headSub"></div><div class="sub">Versione v3.0 · Build 2026-12-29</div></header>
 <main id="app"></main>
-<footer>Streetlifting <b>v2.1</b> · Build 2026-12-29<br><button class="chip" style="margin-top:8px" onclick="goChangelog()">Novità / Modifiche</button></footer>
+<footer>Streetlifting <b>v3.0</b> · Build 2026-12-29<br><button class="chip" style="margin-top:8px" onclick="goChangelog()">Novità / Modifiche</button></footer>
 <nav id="nav"></nav>
 <script>
 "use strict";
 const LS="streetlifting-vadym-v1";
-const APP_VERSION="v2.1",BUILD_DATE="2026-12-29";
+const APP_VERSION="v3.0",BUILD_DATE="2026-12-29";
 const CHANGELOG=[
+ {version:"v3.0",date:"2026-12-29",title:"96 feature: inventario completo",items:["Inventario KOW-FEATURES.md: 96 feature numerate con stato presente/parziale/mancante prima v3","Impostazioni: profilo, unità kg/lb, lingua IT/EN, tema dark/light, accento, notifiche browser, PWA/offline","Piano: ricerca/filtri/preferiti esercizi, duplica piano/settimana/giorno, riordina, deload, riposi, sessione libera","Sessione: readiness check-in sonno/HRV/HR/DOMS/energia, tipi set warm-up/drop/cluster/AMRAP/failure, tempo, banda/catene, grip, cintura/magnesia, pain flag, link video, note esercizio/set","Progressi: PR board, streak, badge, confronto volume cicli; Storico: ricerca, condividi, PDF/stampa","Strumenti: timer countdown/countup/EMOM/circuito, tabella %1RM e RPE×reps","Restano backend-only: account/sync cloud, coaching/team multiutente, competizioni live, video hosting, push native, app store"]},
  {version:"v2.1",date:"2026-12-29",title:"Versione e changelog",items:["Numero di versione visibile in alto e in fondo all'app","Data di build mostrata in header, footer e scheda Altro","Sezione Novità / Modifiche con storico delle versioni, apribile con un tap da Novità"]},
  {version:"v2",date:"2026-12-29",title:"Funzioni da inventario KoW",items:["Piano espandi/comprimi: singolo esercizio, tutto il giorno e settimana intera","Superset A/B/C e checklist per esercizio","Percentuale %1RM su peso prescritto e suggerito","Modifica kg/reps/RPE/recupero per set, copia, sostituisci, rimuovi e aggiungi esercizio custom","Timer sessione, contatore esercizi e rest timer con pausa, +15/-15s, preset, vibrazione e beep","Grafici progressi e1RM stimata e volume, compliance ultime 4 settimane","Calendario mensile nello Storico","Scheda Strumenti: calcolatore RPE/1RM, warm-up e tentativi PR, dischi e log peso corporeo"]},
  {version:"v1",date:"2026-12-29",title:"Prima versione",items:["Cycle 2 precaricato: 1RM Week, Hypertrophy, Conditioning, Singles, Strength","Peso prescritto visibile in sessione, suggerimento separato ed etichettato come stima","Log set con kg, reps, RPE decimali, RIR e colore verde/nero/arancio/rosso","Sessioni retrodatabili e data modificabile","Set della sessione precedente visibili durante l'allenamento","Rest timer con recupero configurabile per esercizio, anche zero","Import/export JSON e export storico CSV","Massimali testati Pull +50, Dip +57.5, MU +12.5, Squat 125, totale 245"]}
@@ -423,6 +425,187 @@ function nav(){const items=[["piano","📋 Piano"],["sessione","🏋️ Sessione
  $("#nav").innerHTML=items.map(([v,l])=>`<button class="${view===v?"on":""}" onclick="go('${v}')">${l}</button>`).join("");
  $("#headSub").textContent=`BW ${S.profile.bw} kg · Pull +${S.profile.maxes.pull} · Dip +${S.profile.maxes.dip} · MU +${S.profile.maxes.mu} · Squat ${S.profile.maxes.squat} · Totale ${total()}`;}
 function render(){nav();({piano:renderPiano,sessione:renderSessione,storico:renderStorico,progressi:renderProgressi,strumenti:renderStrumenti,altro:renderAltro}[view]||renderPiano)()}
+render();
+
+/* ===== v3.0: 96-feature inventory implementation (local-only) ===== */
+S.settings=Object.assign({unit:"kg",lang:"it",accent:"#f5c518",theme:"dark",notif:false,name:"Vadym",height:"",age:""},S.settings||{});
+S.favorites=S.favorites||[];S.readiness=S.readiness||[];S.planCopies=S.planCopies||[];S.restDays=S.restDays||[];
+const T={it:{piano:"📋 Piano",sessione:"🏋️ Sessione",storico:"🕘 Storico",progressi:"📈 Progressi",strumenti:"🧮 Strumenti",altro:"⚙️ Altro"},
+en:{piano:"📋 Plan",sessione:"🏋️ Session",storico:"🕘 History",progressi:"📈 Progress",strumenti:"🧮 Tools",altro:"⚙️ More"}};
+function uKg(kg){return S.settings.unit==="lb"?Math.round(kg*2.20462*10)/10+" lb":kg+" kg"}
+function applySettings(){document.documentElement.style.setProperty("--acc",S.settings.accent);
+ const light=S.settings.theme==="light";
+ document.documentElement.style.setProperty("--bg",light?"#f4f6f9":"#0b0e13");
+ document.documentElement.style.setProperty("--card",light?"#ffffff":"#161c26");
+ document.documentElement.style.setProperty("--card2",light?"#e8edf3":"#1d2533");
+ document.documentElement.style.setProperty("--txt",light?"#111820":"#f2f5f9");
+ document.documentElement.style.setProperty("--mut",light?"#5a6a7d":"#9aa7b8");
+ document.documentElement.style.setProperty("--line",light?"#cfd8e3":"#2a3446");
+ document.body.style.background=light?"#f4f6f9":"#0b0e13";document.documentElement.lang=S.settings.lang}
+applySettings();
+/* PWA manifest inline + install prompt */
+try{const man={name:"Streetlifting Vadym",short_name:"Streetlifting",display:"standalone",background_color:"#0b0e13",theme_color:"#f5c518",start_url:".",icons:[]};
+ const l=document.createElement("link");l.rel="manifest";l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(man));document.head.appendChild(l);
+ const m=document.createElement("meta");m.name="theme-color";m.content="#f5c518";document.head.appendChild(m)}catch(e){}
+let deferredInstall=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e});
+async function installPwa(){if(deferredInstall){deferredInstall.prompt()}else alert("Installa da menu browser: Aggiungi a schermata Home. Offline: dati in localStorage, app già caricata funziona senza rete; per cache completa serve service worker su Vercel.")}
+function notify(title,body){if(S.settings.notif&&"Notification"in window&&Notification.permission==="granted")new Notification(title,{body})}
+async function enableNotif(){if(!("Notification"in window))return alert("Notifiche non supportate");const p=await Notification.requestPermission();S.settings.notif=p==="granted";save();render();alert(p==="granted"?"Notifiche attive ✅":"Permesso negato")}
+/* nav with language */
+const _nav3=nav;nav=function(){const items=["piano","sessione","storico","progressi","strumenti","altro"];
+ $("#nav").innerHTML=items.map(v=>`<button class="${view===v?"on":""}" onclick="go('${v}')">${T[S.settings.lang][v]}</button>`).join("");
+ $("#headSub").textContent=`${S.settings.name} · BW ${uKg(S.profile.bw)} · Pull +${S.profile.maxes.pull} · Dip +${S.profile.maxes.dip} · MU +${S.profile.maxes.mu} · Squat ${S.profile.maxes.squat} · Totale ${total()} kg`};
+/* Piano extras: search/filter/favorites/duplicate/reorder/rest/deload */
+let exSearch="",exFilter="tutti";
+function allExerciseNames(){return[...new Set([...S.weeks.flatMap(w=>w.days.flatMap(d=>d.exercises.map(e=>e.name))),...S.custom])].sort()}
+function toggleFav(n){S.favorites=S.favorites.includes(n)?S.favorites.filter(x=>x!==n):[...S.favorites,n];save();render()}
+function moveEx(i,dir){const a=day().exercises,j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()}
+function dupWeek(){const w=JSON.parse(JSON.stringify(week()));w.id="copy-"+Date.now();w.name=w.name+" copia";S.weeks.push(w);save();render();alert("Settimana duplicata: "+w.name)}
+function dupDay(){const target=prompt("Duplica giorno in settimana (id: "+S.weeks.map(w=>w.id).join(", ")+")",selWeek);const w=S.weeks.find(x=>x.id===target);if(!w)return;
+ const d=JSON.parse(JSON.stringify(day()));const ix=w.days.findIndex(x=>x.id===d.id);if(ix>=0)w.days[ix]=d;else w.days.push(d);save();alert("Giorno duplicato in "+w.name)}
+function dupPlan(){S.planCopies.push({date:new Date().toISOString().slice(0,10),name:"Copia piano "+(S.planCopies.length+1),weeks:JSON.parse(JSON.stringify(S.weeks))});save();render();alert("Piano duplicato salvato in Altro")}
+function addDeload(){if(S.weeks.some(w=>w.id==="deload"))return alert("Deload già presente");
+ const src=S.weeks.find(w=>w.id==="hypertrophy");const w=JSON.parse(JSON.stringify(src));w.id="deload";w.name="Deload";
+ w.days.forEach(d=>d.exercises.forEach(e=>e.sets.forEach(s=>{if(s.kg)s.kg=Math.round(s.kg*.6/1.25)*1.25;s.rpe=Math.min(s.rpe||8,7)})));
+ S.weeks.push(w);save();render();alert("Settimana Deload aggiunta (60% carichi, RPE max 7)")}
+function addRestDay(){const d=prompt("Data riposo YYYY-MM-DD",new Date().toISOString().slice(0,10));if(!d)return;S.restDays.push(d);save();render()}
+function freeSession(){draft={id:Date.now()+"",date:new Date().toISOString().slice(0,10),week:"Libera",day:"Off-plan",notes:"",
+ exercises:[{name:"Competition Pull Up",cat:"main",lift:"pull",rest:180,prescribed:[{kg:null,reps:5,rpe:8}],sets:[{kg:"",reps:5,rpe:"",rir:"",color:"nero",type:"work"}]}]};view="sessione";render()}
+const _renderPiano3=renderPiano;
+renderPiano=function(){_renderPiano3();
+ const names=allExerciseNames().filter(n=>(!exSearch||n.toLowerCase().includes(exSearch.toLowerCase()))&&(exFilter==="tutti"||(exFilter==="preferiti"&&S.favorites.includes(n))||n.toLowerCase().includes(exFilter)));
+ const extra=`<div class="card"><h3>Libreria esercizi (${names.length})</h3>
+ <div class="row"><input class="grow" placeholder="🔎 Cerca esercizio" value="${esc(exSearch)}" oninput="exSearch=this.value;render()">
+ <select onchange="exFilter=this.value;render()">${["tutti","preferiti","pull","dip","muscle","squat","curl","rows"].map(f=>`<option ${exFilter===f?"selected":""}>${f}</option>`).join("")}</select></div>
+ <div>${names.slice(0,40).map(n=>`<div class="row"><span class="grow">${esc(n)}</span><button class="chip" onclick="toggleFav('${esc(n).replace(/'/g,"\\'")}')">${S.favorites.includes(n)?"⭐":"☆"}</button></div>`).join("")||'<div class="mut">Nessun esercizio.</div>'}</div></div>
+ <div class="card"><h3>Gestione piano</h3><div class="row">
+ <button onclick="dupWeek()">⧉ Duplica settimana</button><button onclick="dupDay()">⧉ Duplica giorno</button>
+ <button onclick="dupPlan()">⧉ Duplica piano</button><button onclick="addDeload()">🌙 Aggiungi Deload</button>
+ <button onclick="addRestDay()">😴 Giorno riposo</button><button onclick="freeSession()">▶ Sessione libera</button></div>
+ <div class="mut">Riposi: ${S.restDays.join(", ")||"nessuno"} · Copie piano: ${S.planCopies.length}</div>
+ <h3>Riordina esercizi giorno</h3>${day().exercises.map((e,i)=>`<div class="row"><span class="grow">${i+1}. ${esc(e.name)}</span>
+ <button class="chip" onclick="moveEx(${i},-1)">↑</button><button class="chip" onclick="moveEx(${i},1)">↓</button></div>`).join("")}</div>`;
+ $("#app").insertAdjacentHTML("beforeend",extra)};
+/* Session extras: readiness, set types, tempo/band/gear/pain/video/notes */
+function readinessScore(r){return Math.max(0,Math.min(100,Math.round((r.sleep*4+r.energy*6+(10-r.doms)*4+(r.hrv?10:0)+(r.rhr?5:0)))))}
+function saveReadiness(){const r={date:draft?draft.date:new Date().toISOString().slice(0,10),
+ sleep:+$("#rdSleep").value||0,hrv:+$("#rdHrv").value||null,rhr:+$("#rdRhr").value||null,
+ doms:+$("#rdDoms").value||0,energy:+$("#rdEnergy").value||5,mood:$("#rdMood").value};
+ r.score=readinessScore(r);S.readiness.push(r);if(draft)draft.readiness=r;save();render();alert("Readiness "+r.score+"/100")}
+function addTypedSet(i,type){const e=draft.exercises[i];const last=e.sets[e.sets.length-1]||{};
+ e.sets.push({kg:type==="drop"&&last.kg?Math.round(last.kg*.8/1.25)*1.25:"",reps:type==="amrap"?"":(last.reps||5),rpe:"",rir:"",color:"nero",type,note:""});render()}
+function setMeta(i,f,v){draft.exercises[i].meta=draft.exercises[i].meta||{};draft.exercises[i].meta[f]=v}
+const _renderSessione3=renderSessione;
+renderSessione=function(){_renderSessione3();if(!draft)return;
+ const head=document.querySelector("#app .card");
+ if(head&&!$("#readinessCard"))head.insertAdjacentHTML("afterend",`<div class="card" id="readinessCard"><h3>Readiness check-in</h3>
+ <div class="row"><label class="mut">Sonno h <input id="rdSleep" type="number" step="0.1" value="7.5" style="width:80px"></label>
+ <label class="mut">HRV ms <input id="rdHrv" type="number" style="width:80px"></label>
+ <label class="mut">HR riposo <input id="rdRhr" type="number" style="width:80px"></label>
+ <label class="mut">DOMS 0-10 <input id="rdDoms" type="number" value="3" style="width:70px"></label>
+ <label class="mut">Energia 1-10 <input id="rdEnergy" type="number" value="7" style="width:70px"></label>
+ <select id="rdMood"><option>ok</option><option>carico</option><option>stanco</option><option>stress</option></select>
+ <button class="primary" onclick="saveReadiness()">Salva readiness</button></div>
+ ${draft.readiness?`<div class="mut">Readiness sessione: <b>${draft.readiness.score}/100</b></div>`:""}</div>`);
+ draft.exercises.forEach((e,i)=>{const cards=document.querySelectorAll("#app .card");const card=cards[i+2];if(!card||card.dataset.v3)return;card.dataset.v3=1;
+  e.meta=e.meta||{};
+  card.insertAdjacentHTML("beforeend",`<div style="margin-top:10px"><div class="row">
+   ${["warm-up","work","drop","cluster","amrap","failure"].map(t=>`<button class="chip" onclick="addTypedSet(${i},'${t}')">+ ${t}</button>`).join("")}</div>
+   <div class="row"><input class="grow" placeholder="Tempo es. 3-1-3 / pausa" value="${esc(e.meta.tempo||"")}" onchange="setMeta(${i},'tempo',this.value)">
+   <input class="grow" placeholder="Banda/catene kg" value="${esc(e.meta.band||"")}" onchange="setMeta(${i},'band',this.value)">
+   <select onchange="setMeta(${i},'grip',this.value)"><option>grip</option>${["pronata","supina","neutra","false grip","mixed"].map(g=>`<option ${e.meta.grip===g?"selected":""}>${g}</option>`).join("")}</select></div>
+   <div class="row">${["cintura","magnesia","ginocchiere","polsiere"].map(g=>`<label class="chip"><input type="checkbox" ${e.meta[g]?"checked":""} onchange="setMeta(${i},'${g}',this.checked)"> ${g}</label>`).join("")}
+   <label class="chip" style="color:var(--red)"><input type="checkbox" ${e.meta.pain?"checked":""} onchange="setMeta(${i},'pain',this.checked);render()"> ⚠️ dolore</label>
+   <input placeholder="sede/intensità dolore" value="${esc(e.meta.painNote||"")}" onchange="setMeta(${i},'painNote',this.value)"></div>
+   <div class="row"><input class="grow" placeholder="🎥 Link video tecnica" value="${esc(e.meta.video||"")}" onchange="setMeta(${i},'video',this.value)">
+   ${e.meta.video?`<a href="${esc(e.meta.video)}" target="_blank" rel="noopener"><button>Apri video</button></a>`:""}
+   <input class="grow" placeholder="Nota esercizio" value="${esc(e.meta.note||"")}" onchange="setMeta(${i},'note',this.value)"></div>
+   <div class="mut">Set types: ${e.sets.map((s,j)=>`${j+1}:${s.type||"work"}${s.note?" ("+esc(s.note)+")":""}`).join(" · ")}</div>
+   <div class="row"><select id="stType${i}">${["warm-up","work","drop","cluster","amrap","failure"].map(t=>`<option>${t}</option>`).join("")}</select>
+   <input id="stNote${i}" class="grow" placeholder="Nota ultimo set">
+   <button onclick="const s=draft.exercises[${i}].sets[draft.exercises[${i}].sets.length-1];s.type=document.querySelector('#stType${i}').value;s.note=document.querySelector('#stNote${i}').value;render()">Applica a ultimo set</button></div></div>`)})};
+/* Storico: search/filter/share/print */
+let histSearch="";
+function shareSession(id){const s=S.sessions.find(x=>x.id===id);if(!s)return;
+ const text=`${s.date} ${s.week} — ${s.day}\n`+s.exercises.filter(e=>e.sets.length).map(e=>`${e.name}: ${e.sets.map(x=>`${x.kg}×${x.reps}${x.rpe?" @"+x.rpe:""}`).join(", ")}`).join("\n");
+ if(navigator.share)navigator.share({title:"Allenamento",text});else{navigator.clipboard&&navigator.clipboard.writeText(text);alert("Testo copiato:\n"+text)}}
+const _renderStorico3=renderStorico;
+renderStorico=function(){_renderStorico3();
+ const app=$("#app");app.insertAdjacentHTML("afterbegin",`<div class="card"><div class="row">
+ <input class="grow" placeholder="🔎 Cerca storico (giorno/esercizio)" value="${esc(histSearch)}" oninput="histSearch=this.value;render()">
+ <button onclick="window.print()">🖨 PDF / Stampa</button></div>
+ <div class="mut">Riposi registrati: ${S.restDays.join(", ")||"nessuno"} · Readiness recenti: ${[...S.readiness].slice(-5).map(r=>r.date+" "+r.score).join(" · ")||"nessuna"}</div></div>`);
+ if(histSearch){document.querySelectorAll("#app .card").forEach((c,ix)=>{if(ix>1&&!c.textContent.toLowerCase().includes(histSearch.toLowerCase()))c.style.display="none"})}
+ S.sessions.forEach(s=>{});document.querySelectorAll("#app .card").forEach(c=>{const b=c.querySelector("button");});
+ /* add share buttons by matching edit buttons */
+ document.querySelectorAll("button").forEach(b=>{const oc=b.getAttribute("onclick")||"";const m=oc.match(/editSession\('([^']+)'\)/);
+  if(m&&!b.dataset.share){b.dataset.share=1;b.insertAdjacentHTML("afterend",` <button onclick="shareSession('${m[1]}')">↗ Condividi</button>`)}})};
+/* Progressi: PR board, badges, streak, cycle compare */
+function streakWeeks(){const weeks=new Set(S.sessions.map(s=>{const d=new Date(s.date);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}));
+ let n=0;const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));
+ while(weeks.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-7)}return n}
+function badges(){const out=[];const n=S.sessions.length;
+ [[1,"Prima sessione"],[10,"10 sessioni"],[25,"25 sessioni"],[50,"50 sessioni"],[100,"100 sessioni"]].forEach(([t,l])=>{if(n>=t)out.push("🏅 "+l)});
+ if(total()>=200)out.push("🏅 Totale 200+");if(total()>=245)out.push("🏅 Totale 245");
+ if(streakWeeks()>=4)out.push("🔥 Streak 4 settimane");if(S.profile.maxes.pull>=50)out.push("🏅 Pull +50");
+ if(S.profile.maxes.squat>=125)out.push("🏅 Squat 125");return out}
+const _renderProgressi3=renderProgressi;
+renderProgressi=function(){_renderProgressi3();
+ const best={};S.sessions.forEach(s=>s.exercises.forEach(e=>e.sets.forEach(x=>{if(x.kg===""||!x.reps)return;
+  const k=e.name;if(!best[k]||(+x.kg>best[k].kg)||(+x.kg===best[k].kg&&+x.reps>best[k].reps))best[k]={kg:+x.kg,reps:+x.reps,date:s.date}})));
+ const byWeek={};S.sessions.forEach(s=>{byWeek[s.week]=(byWeek[s.week]||0)+s.exercises.reduce((a,e)=>a+e.sets.reduce((b,x)=>b+(+x.kg||0)*(+x.reps||0),0),0)});
+ $("#app").insertAdjacentHTML("beforeend",`<div class="card"><h3>PR Board</h3>
+ ${Object.entries(best).sort((a,b)=>b[1].kg-a[1].kg).map(([n,b])=>`<div class="row"><span class="grow"><b>${esc(n)}</b></span><span>${uKg(b.kg)}×${b.reps} · ${b.date}</span></div>`).join("")||'<div class="mut">Nessun PR loggato.</div>'}
+ <div class="mut">Max testati: Pull +${S.profile.maxes.pull} · Dip +${S.profile.maxes.dip} · MU +${S.profile.maxes.mu} · Squat ${S.profile.maxes.squat} · Totale ${total()} kg</div></div>
+ <div class="card"><h3>Streak e badge</h3><div class="prescribed" style="font-size:22px">🔥 ${streakWeeks()} settimane</div>
+ <div>${badges().map(b=>`<span class="tag">${b}</span>`).join(" ")||'<span class="mut">Nessun badge ancora.</span>'}</div>
+ <h3>Confronto volume per settimana/ciclo</h3>${Object.entries(byWeek).map(([w,v])=>`<div class="row"><span class="grow">${esc(w)}</span><b>${Math.round(v)} kg×reps</b></div>`).join("")||'<div class="mut">Nessun dato.</div>'}</div>`)};
+/* Strumenti: EMOM/countdown/stopwatch/% table/RPE table/giant-circuit */
+let toolInt=null,toolLeft=0,toolMode="";
+function toolTimer(sec,mode){clearInterval(toolInt);toolLeft=sec;toolMode=mode;let round=1;
+ const el=()=>$("#toolTimer");const tick=()=>{if(el())el().textContent=(mode==="emom"?"EMOM round "+round+" · ":"")+Math.floor(Math.abs(toolLeft)/60)+":"+String(Math.abs(toolLeft)%60).padStart(2,"0");
+  if(mode==="countup"){toolLeft++;return}
+  if(toolLeft--<=0){if(mode==="emom"){round++;toolLeft=60;if(navigator.vibrate)navigator.vibrate(200);notify("EMOM","Round "+round)}else{clearInterval(toolInt);if(navigator.vibrate)navigator.vibrate([200,100,200]);notify("Timer","Finito")}}}
+ tick();toolInt=setInterval(tick,1000)}
+const _renderStrumenti3=renderStrumenti;
+renderStrumenti=function(){_renderStrumenti3();
+ const pctRows=[100,95,92,90,87,85,82,80,77,75,70,65,60,50].map(p=>`<tr><td>${p}%</td>${Object.keys(LIFTS).map(l=>{const max=S.profile.maxes[l],bw=S.profile.bw;
+  const kg=LIFTS[l].bw?Math.round(((bw+max)*p/100-bw)/1.25)*1.25:Math.round(max*p/100/2.5)*2.5;return `<td>${kg}</td>`}).join("")}</tr>`).join("");
+ $("#app").insertAdjacentHTML("beforeend",`<div class="card"><h3>Timer: countdown / countup / EMOM / circuito</h3>
+ <div class="timer" id="toolTimer">⏱</div><div class="row">
+ ${[30,60,90,120,180].map(s=>`<button class="chip" onclick="toolTimer(${s},'countdown')">${s}s</button>`).join("")}
+ <button class="chip" onclick="toolTimer(0,'countup')">▶ Stopwatch</button>
+ <button class="chip" onclick="toolTimer(60,'emom')">EMOM</button>
+ <button class="chip" onclick="clearInterval(toolInt)">⏹ Stop</button></div>
+ <div class="mut">Giant set/circuito: imposta superset A/B/C nel Piano e usa EMOM/countdown per i round.</div></div>
+ <div class="card"><h3>Tabella %1RM (kg aggiunti, squat totale)</h3>
+ <div style="overflow:auto"><table style="width:100%;text-align:center;border-collapse:collapse">
+ <tr><th>%</th><th>Pull</th><th>Dip</th><th>MU</th><th>Squat</th></tr>${pctRows}</table></div></div>
+ <div class="card"><h3>Tabella RPE × reps (stima %)</h3><div class="mut">
+ ${[10,9,8,7].map(rpe=>`RPE ${rpe}: `+[1,3,5,8,10].map(r=>`${r} reps ≈ ${Math.round((1-(r+(10-rpe)-1)*.025)*100)}%`).join(" · ")).join("<br>")}</div></div>`)};
+/* Altro: settings/profile/backup/PWA/notifications/templates */
+const _renderAltro3=renderAltro;
+renderAltro=function(){_renderAltro3();
+ $("#app").insertAdjacentHTML("afterbegin",`<div class="card"><h3>Profilo e impostazioni</h3>
+ <div class="row"><span class="ver" style="font-size:18px;padding:10px 14px">${esc((S.settings.name||"V").slice(0,1).toUpperCase())}</span>
+ <input class="grow" value="${esc(S.settings.name)}" placeholder="Nome" onchange="S.settings.name=this.value;save();render()"></div>
+ <div class="row"><label class="mut">Età <input type="number" value="${S.settings.age}" style="width:80px" onchange="S.settings.age=this.value;save()"></label>
+ <label class="mut">Altezza cm <input type="number" value="${S.settings.height}" style="width:90px" onchange="S.settings.height=this.value;save()"></label>
+ <label class="mut">Unità <select onchange="S.settings.unit=this.value;save();render()"><option ${S.settings.unit==="kg"?"selected":""}>kg</option><option ${S.settings.unit==="lb"?"selected":""}>lb</option></select></label>
+ <label class="mut">Lingua <select onchange="S.settings.lang=this.value;save();applySettings();render()"><option value="it" ${S.settings.lang==="it"?"selected":""}>Italiano</option><option value="en" ${S.settings.lang==="en"?"selected":""}>English</option></select></label>
+ <label class="mut">Tema <select onchange="S.settings.theme=this.value;save();applySettings();render()"><option value="dark" ${S.settings.theme==="dark"?"selected":""}>Dark</option><option value="light" ${S.settings.theme==="light"?"selected":""}>Light</option></select></label>
+ <label class="mut">Accento <input type="color" value="${S.settings.accent}" onchange="S.settings.accent=this.value;save();applySettings()"></label></div>
+ <div class="row"><button onclick="enableNotif()">🔔 Notifiche browser</button>
+ <button onclick="installPwa()">📱 Installa PWA / offline</button>
+ <button onclick="download('streetlifting-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,2),'application/json')">💾 Backup ora</button>
+ <button onclick="window.print()">🖨 PDF / Stampa</button></div>
+ <div class="mut">Account cloud/sync, coaching multiutente, competizioni live e video hosting richiedono backend: non inclusi. Video = link, notifiche = browser, dati locali + export/import.</div>
+ <h3>Copie piano / template</h3>${S.planCopies.map((c,i)=>`<div class="row"><span class="grow">${esc(c.name)} · ${c.date}</span>
+ <button class="chip" onclick="if(confirm('Ripristinare questa copia piano?')){S.weeks=JSON.parse(JSON.stringify(S.planCopies[${i}].weeks));save();render()}">Ripristina</button></div>`).join("")||'<div class="mut">Nessuna copia. Duplica dal Piano.</div>'}
+ </div>`)};
+/* rest timer notification hook */
+const _startTimer3=startTimer;startTimer=function(sec){_startTimer3(sec);
+ setTimeout(()=>notify("Recupero finito","Via col prossimo set"),Math.max(0,sec*1000))};
 render();
 
 </script>
