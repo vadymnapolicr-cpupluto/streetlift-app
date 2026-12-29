@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Streetlifting Vadym</title>
+<style>
+:root{--bg:#0b0e13;--card:#161c26;--card2:#1d2533;--txt:#f2f5f9;--mut:#9aa7b8;--acc:#f5c518;--grn:#2ecc71;--org:#ff8c42;--red:#ff4d4d;--line:#2a3446}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+header{position:sticky;top:0;background:#0b0e13ee;backdrop-filter:blur(8px);padding:14px 16px;border-bottom:1px solid var(--line);z-index:5}
+h1{margin:0;font-size:22px}h2{font-size:18px;margin:18px 0 8px}h3{font-size:15px;margin:14px 0 6px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}main{padding:12px 14px;max-width:760px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+button,select,input,textarea{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;min-height:48px}
+button{cursor:pointer;font-weight:650}button.primary{background:var(--acc);color:#111;border-color:var(--acc)}button.ghost{background:transparent}
+button:active{transform:scale(.98)} .chip{padding:8px 12px;min-height:40px;border-radius:999px}.chip.on{background:var(--acc);color:#111}
+nav{position:fixed;bottom:0;left:0;right:0;background:#10151fee;border-top:1px solid var(--line);display:flex;z-index:6}
+nav button{flex:1;background:none;border:0;border-radius:0;min-height:64px;font-size:13px;color:var(--mut)}nav button.on{color:var(--acc)}
+.prescribed{font-size:30px;font-weight:850;line-height:1.1}.prescribed small{font-size:15px;color:var(--mut);font-weight:600}
+.sugg{color:var(--mut);font-size:13px;border:1px dashed var(--line);border-radius:10px;padding:8px;margin:8px 0}
+.prev{color:#c8d3e2;font-size:13px;background:#101722;border-radius:10px;padding:8px;margin:8px 0}
+.set{display:grid;grid-template-columns:28px 1fr 1fr 1fr 1fr 44px;gap:6px;align-items:center;margin:6px 0}
+.set input{width:100%;padding:10px 6px;text-align:center}.set label{font-size:10px;color:var(--mut);text-align:center;display:block}
+.dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;min-height:34px}
+.dot.verde{background:var(--grn)}.dot.nero{background:#05070a}.dot.arancio{background:var(--org)}.dot.rosso{background:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.kpi b{font-size:26px;display:block}
+.mut{color:var(--mut);font-size:13px}.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--card2);font-size:12px;color:var(--mut)}
+textarea{width:100%;min-height:110px} .timer{font-size:34px;font-weight:850;text-align:center}
+@media(max-width:520px){.set{grid-template-columns:22px 1fr 1fr 1fr 1fr 38px;gap:4px}.prescribed{font-size:26px}}
+</style>
+</head>
+<body>
+<header><h1>🏋️ Streetlifting</h1><div class="sub" id="headSub"></div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+"use strict";
+const LS="streetlifting-vadym-v1";
+const LIFTS={pull:{name:"Competition Pull Up",max:50,bw:true},dip:{name:"Competition Dip",max:57.5,bw:true},mu:{name:"Bar Muscle Up",max:12.5,bw:true},squat:{name:"Competition Squat",max:125,bw:false}};
+const DAYS=[
+ {id:"mon",label:"Lunedì",name:"1 PullUp 2 Squat",lifts:[["pull",1],["squat",2]]},
+ {id:"tue",label:"Martedì",name:"1 Dip 3 MU",lifts:[["dip",1],["mu",3]]},
+ {id:"thu",label:"Giovedì",name:"1 MU 2 PullUp 3 Dip",lifts:[["mu",1],["pull",2],["dip",3]]},
+ {id:"fri",label:"Venerdì",name:"1 Squat 2 MU",lifts:[["squat",1],["mu",2]]},
+ {id:"sat",label:"Sabato",name:"2 Dip 3 Squat 3 Pullup",lifts:[["dip",2],["squat",3],["pull",3]]}];
+const WEAK={pull:["Pin Pull Ups","1.5 Pull Up"],dip:["Double Bounce Dip","1.5 Dip"],mu:["MU Transition","MU Transition"],squat:["Double Bounce Squat","Competition Squat - Tempo"]};
+const ISO={
+ hypertrophy:{mon:["Rows Band Arm (Machine)","Good Morning","Leg Extension"],tue:["Skull Crushers","Rows Band Arm (Machine)"],thu:["Single Arm Lat Pull","Single Arm Lat Pull","Facepulls","Cable Tricep Extension"],fri:["Leg Curl","Facepulls","Rows Band Arm (Machine)"],sat:["Chest Flys","Skull Crushers","Good Morning","Rows Band Arm (Machine)"]},
+ conditioning:{mon:["Rows Band Arm (Machine)","Good Morning"],tue:["Skull Crushers","Rows Band Arm (Machine)"],thu:["Single Arm Lat Pull","Single Arm Lat Pull","Cable Tricep Extension"],fri:["Leg Extension","Facepulls"],sat:["Chest Flys","Leg Curl","Facepulls"]},
+ singles:{mon:["Good Morning"],tue:["Rows Band Arm (Machine)"],thu:["Rows Band Arm (Machine)","Skull Crushers"],fri:["Single Arm Lat Pull"],sat:["Cable Tricep Extension","Leg Extension","Single Arm Lat Pull"]},
+ strength:{mon:["Good Morning"],tue:[],thu:["Rows Band Arm (Machine)"],fri:["Rows Band Arm (Machine)"],sat:["Skull Crushers"]}};
+function sets(n,reps,rpe,kg){return Array.from({length:n},(_,i)=>({kg:kg??null,reps:Array.isArray(reps)?reps[i]:reps,rpe:Array.isArray(rpe)?rpe[i]:rpe}))}
+function ex(name,cat,lift,ss,rest){return{name,cat,lift:lift||null,rest:rest??180,sets:ss}}
+function weekDays(cfg){
+ return DAYS.map(d=>{
+  const out=[];
+  d.lifts.forEach(([lift,p],idx)=>{
+   const mainKg=cfg.main[lift], secKg=cfg.second[lift];
+   if(cfg.id==="hypertrophy"){
+     if(p===1)out.push(ex(LIFTS[lift].name,"main",lift,sets(2,10,10,mainKg)));
+     if(p===3)out.push(ex(LIFTS[lift].name,"main",lift,sets(3,8,10,secKg)));
+   }else if(cfg.id==="conditioning"){
+     if(p===1)out.push(ex(LIFTS[lift].name,"main",lift,sets(4,[5,5,4,4],8,mainKg)));
+     if(p===2)out.push(ex(LIFTS[lift].name,"main",lift,sets(3,[6,6,5],8,secKg)));
+   }else{ // singles / strength
+     if(p===1){
+       if(cfg.id==="singles")out.push(ex(LIFTS[lift].name,"main",lift,sets(5,1,[8,8,8,9,9],mainKg),240));
+       else out.push(ex(LIFTS[lift].name,"main",lift,sets(3,3,10,mainKg),240));
+       out.push(ex(LIFTS[lift].name+" Back-off","main",lift,sets(2,cfg.id==="singles"?5:8,cfg.id==="singles"?9:[9,10],cfg.backoff[lift])));
+     }
+     if(p===2)out.push(ex(LIFTS[lift].name,"main",lift,sets(2,cfg.id==="singles"?[4,3]:4,10,secKg)));
+   }
+   // weakness slots per pattern
+   const weakAllowed=cfg.id==="hypertrophy"?(p<=2):true;
+   if(weakAllowed){
+     const variant=WEAK[lift][(d.id==="sat"||d.id==="thu")?1:0];
+     const wname=(lift==="squat"&&d.id==="sat"&&cfg.id==="conditioning")?"Pin Squat":variant;
+     let ws;
+     if(cfg.id==="hypertrophy")ws=p===1?sets(2,7,10):sets(3,6,10);
+     else if(cfg.id==="conditioning")ws=p===1?sets(2,7,8):p===2?sets(3,[7,7,6],8):sets(3,6,8);
+     else if(cfg.id==="singles")ws=p===1?sets(2,7,9):p===2?sets(2,7,10):sets(4,6,8);
+     else ws=p===1?sets(2,7,9):p===2?sets(2,7,10):sets(3,6,10);
+     out.push(ex(wname,"weakness",lift,ws,120));
+   }
+  });
+  (ISO[cfg.id][d.id]||[]).forEach(n=>{
+    const r=cfg.id==="hypertrophy"||cfg.id==="conditioning"?[12,10]:[10,8];
+    const rpe=cfg.id==="strength"?8:cfg.id==="singles"?[8,9]:10;
+    out.push(ex(n,"isolation",null,sets(2,r,rpe),90));
+  });
+  if(d.id==="mon"||d.id==="fri")out.push(ex("Standing Hamstring Curl","isolation",null,sets(3,15,cfg.id==="strength"?8:cfg.id==="singles"?9:10),90));
+  return{...d,exercises:out};
+ });
+}
+function seed(){
+ const weeks=[
+  {id:"1rm",name:"1RM Week",days:DAYS.map(d=>({...d,exercises:d.lifts.map(([lift,p])=>ex(LIFTS[lift].name,"main",lift,sets(p===1?3:1,1,p===1?[8,9,10]:6),300))}))},
+  {id:"hypertrophy",name:"Hypertrophy",main:{pull:22.5,dip:35,mu:2.5,squat:75},second:{pull:25,dip:37.5,mu:0,squat:80}},
+  {id:"conditioning",name:"Conditioning",main:{pull:35,dip:42.5,mu:5,squat:95},second:{pull:30,dip:37.5,mu:0,squat:85}},
+  {id:"singles",name:"Singles",main:{pull:42.5,dip:50,mu:10,squat:110},second:{pull:35,dip:45,mu:7.5,squat:100},backoff:{pull:30,dip:40,mu:0,squat:85}},
+  {id:"strength",name:"Strength",main:{pull:37.5,dip:47.5,mu:7.5,squat:105},second:{pull:35,dip:45,mu:5,squat:100},backoff:{pull:25,dip:35,mu:0,squat:80}}
+ ];
+ weeks.forEach(w=>{if(!w.days)w.days=weekDays(w);delete w.main;delete w.second;delete w.backoff});
+ return{profile:{bw:73,maxes:{pull:50,dip:57.5,mu:12.5,squat:125}},weeks,sessions:[]};
+}
+let S;try{S=JSON.parse(localStorage.getItem(LS))||seed()}catch(e){S=seed()}
+function save(){localStorage.setItem(LS,JSON.stringify(S))}
+save();
+let view="piano",selWeek="hypertrophy",selDay="mon",draft=null,timerInt=null,timerLeft=0;
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtKg=v=>v===null||v===undefined?"—":(v===0?"BW":v+" kg");
+function total(){return Object.values(S.profile.maxes).reduce((a,b)=>a+b,0)}
+function suggestion(e){
+ if(!e.lift||!e.sets.length)return null;
+ const reps=e.sets[0].reps,rpe=e.sets[0].rpe||10,max=S.profile.maxes[e.lift],bw=S.profile.bw;
+ const pct=Math.max(.5,Math.min(.97,1-(reps+(10-rpe)-1)*.025));
+ let kg=LIFTS[e.lift].bw?(bw+max)*pct-bw:max*pct;
+ return Math.max(0,Math.round(kg/1.25)*1.25);
+}
+function prevSets(name,excludeId){
+ const ss=[...S.sessions].filter(x=>x.id!==excludeId).sort((a,b)=>b.date.localeCompare(a.date));
+ for(const s of ss){const e=s.exercises.find(x=>x.name===name&&x.sets.some(y=>y.kg!==null&&y.kg!==""));if(e)return{date:s.date,sets:e.sets}}
+ return null;
+}
+
+function nav(){
+ const items=[["piano","📋 Piano"],["sessione","🏋️ Sessione"],["storico","🕘 Storico"],["progressi","📈 Progressi"],["altro","⚙️ Altro"]];
+ $("#nav").innerHTML=items.map(([v,l])=>`<button class="${view===v?"on":""}" onclick="go('${v}')">${l}</button>`).join("");
+ $("#headSub").textContent=`BW ${S.profile.bw} kg · Pull +${S.profile.maxes.pull} · Dip +${S.profile.maxes.dip} · MU +${S.profile.maxes.mu} · Squat ${S.profile.maxes.squat} · Totale ${total()}`;
+}
+function go(v){view=v;render()}
+function week(){return S.weeks.find(w=>w.id===selWeek)||S.weeks[1]}
+function day(){return week().days.find(d=>d.id===selDay)||week().days[0]}
+function selectors(){
+ return `<div class="row">${S.weeks.map(w=>`<button class="chip ${w.id===selWeek?"on":""}" onclick="selWeek='${w.id}';render()">${esc(w.name)}</button>`).join("")}</div>
+ <div class="row" style="margin-top:8px">${week().days.map(d=>`<button class="chip ${d.id===selDay?"on":""}" onclick="selDay='${d.id}';render()">${esc(d.label.slice(0,3))}</button>`).join("")}</div>`;
+}
+function exCardPlan(e){
+ const p=e.sets.map(s=>`${fmtKg(s.kg)}×${s.reps} @${s.rpe}`).join(" · ");
+ return `<div class="card"><b>${esc(e.name)}</b> <span class="tag">${e.cat}</span><div class="prescribed">${esc(p)}</div><div class="mut">Recupero ${e.rest}s</div></div>`;
+}
+function renderPiano(){
+ const d=day();let h=selectors()+`<h2>${esc(d.label)}: ${esc(d.name)}</h2>`;
+ ["main","weakness","isolation"].forEach(cat=>{
+   const list=d.exercises.filter(e=>e.cat===cat);if(!list.length)return;
+   h+=`<h3>${cat}</h3>`+list.map(exCardPlan).join("");
+ });
+ h+=`<button class="primary" style="width:100%" onclick="startSession()">▶ Inizia sessione</button>`;
+ $("#app").innerHTML=h;
+}
+function startSession(date){
+ const d=day();
+ draft={id:Date.now()+"",date:date||new Date().toISOString().slice(0,10),week:week().name,day:d.name,notes:"",
+  exercises:d.exercises.map(e=>({name:e.name,cat:e.cat,lift:e.lift,rest:e.rest,prescribed:e.sets,
+   sets:e.sets.map(s=>({kg:"",reps:s.reps,rpe:"",rir:"",color:"nero"}))}))};
+ view="sessione";render();
+}
+function cycleColor(i,j){
+ const cols=["nero","verde","arancio","rosso"],c=draft.exercises[i].sets[j];
+ c.color=cols[(cols.indexOf(c.color)+1)%4];render();
+}
+function upd(i,j,f,v){draft.exercises[i].sets[j][f]=v;
+ if(f==="rpe"&&v!=="")draft.exercises[i].sets[j].rir=Math.round((10-parseFloat(v))*10)/10;
+ if(f==="rir"&&v!=="")draft.exercises[i].sets[j].rpe=Math.round((10-parseFloat(v))*10)/10;
+}
+function addSet(i){const e=draft.exercises[i];e.sets.push({kg:"",reps:e.prescribed[0]?.reps||"",rpe:"",rir:"",color:"nero"});render()}
+function startTimer(sec){
+ clearInterval(timerInt);timerLeft=sec;const el=$("#timer");
+ const tick=()=>{if(el)el.textContent=timerLeft>0?Math.floor(timerLeft/60)+":"+String(timerLeft%60).padStart(2,"0"):"✅ Via!";if(timerLeft--<=0)clearInterval(timerInt)};
+ tick();timerInt=setInterval(tick,1000);
+}
+function renderSessione(){
+ if(!draft){$("#app").innerHTML=selectors()+`<div class="card"><p>Scegli settimana e giorno, poi inizia. La data è modificabile: puoi retrodatare.</p><button class="primary" onclick="startSession()">▶ Inizia ${esc(day().name)}</button></div>`;return}
+ let h=`<h2>${esc(draft.week)} — ${esc(draft.day)}</h2>
+ <div class="card"><label class="mut">Data sessione (retrodatabile)</label><br>
+ <input type="date" value="${draft.date}" onchange="draft.date=this.value" style="width:100%">
+ <div class="timer" id="timer">⏱</div></div>`;
+ draft.exercises.forEach((e,i)=>{
+  const pres=e.prescribed.map(s=>`${fmtKg(s.kg)}×${s.reps} @${s.rpe}`).join(" · ");
+  const sugg=suggestion({lift:e.lift,sets:e.prescribed});
+  const prev=prevSets(e.name,draft.id);
+  h+=`<div class="card"><b>${esc(e.name)}</b> <span class="tag">${e.cat}</span>
+   <div class="mut">Prescritto</div><div class="prescribed">${esc(pres)}</div>
+   ${sugg!==null?`<div class="sugg">Suggerimento (stima da max testato, non sostituisce il prescritto): ${fmtKg(sugg)}</div>`:""}
+   ${prev?`<div class="prev">Volta precedente ${prev.date}: ${prev.sets.map(s=>`${fmtKg(s.kg===""?null:+s.kg)}×${s.reps}${s.rpe?" @"+s.rpe:""} (${s.color})`).join(" · ")}</div>`:`<div class="prev">Nessuna sessione precedente registrata.</div>`}
+   <div class="set"><span></span><label>kg</label><label>reps</label><label>RPE</label><label>RIR</label><label>colore</label></div>`;
+  e.sets.forEach((s,j)=>{
+   h+=`<div class="set"><b>${j+1}</b>
+    <input inputmode="decimal" placeholder="${e.prescribed[j]?.kg??""}" value="${s.kg}" onchange="upd(${i},${j},'kg',this.value)">
+    <input inputmode="numeric" value="${s.reps}" onchange="upd(${i},${j},'reps',this.value)">
+    <input inputmode="decimal" value="${s.rpe}" onchange="upd(${i},${j},'rpe',this.value);render()">
+    <input inputmode="decimal" value="${s.rir}" onchange="upd(${i},${j},'rir',this.value);render()">
+    <button class="dot ${s.color}" title="${s.color}" onclick="cycleColor(${i},${j})"></button></div>`;
+  });
+  h+=`<div class="row"><button onclick="addSet(${i})">+ Set</button>
+   <label class="mut">Recupero s <input type="number" min="0" value="${e.rest}" style="width:90px" onchange="draft.exercises[${i}].rest=+this.value"></label>
+   <button onclick="startTimer(draft.exercises[${i}].rest)">⏱ Timer</button></div></div>`;
+ });
+ h+=`<div class="card"><label class="mut">Note</label><textarea onchange="draft.notes=this.value">${esc(draft.notes)}</textarea>
+ <button class="primary" style="width:100%" onclick="saveSession()">💾 Salva sessione</button>
+ <button class="ghost" style="width:100%" onclick="draft=null;render()">Annulla</button></div>`;
+ $("#app").innerHTML=h;
+}
+function saveSession(){
+ draft.exercises.forEach(e=>e.sets=e.sets.filter(s=>s.kg!==""||s.rpe!==""));
+ const ix=S.sessions.findIndex(s=>s.id===draft.id);
+ if(ix>=0)S.sessions[ix]=draft;else S.sessions.push(draft);
+ save();draft=null;view="storico";render();
+}
+function renderStorico(){
+ const ss=[...S.sessions].sort((a,b)=>b.date.localeCompare(a.date));
+ $("#app").innerHTML=`<h2>Storico (${ss.length})</h2>`+(ss.length?ss.map(s=>`<div class="card">
+  <div class="row"><b class="grow">${s.date} — ${esc(s.day)}</b><span class="tag">${esc(s.week)}</span></div>
+  ${s.exercises.filter(e=>e.sets.length).map(e=>`<div><b>${esc(e.name)}</b>: ${e.sets.map(x=>`${fmtKg(x.kg===""?null:+x.kg)}×${x.reps}${x.rpe?" @"+x.rpe:""} (${x.color})`).join(" · ")}</div>`).join("")}
+  ${s.notes?`<div class="mut">${esc(s.notes)}</div>`:""}
+  <div class="row"><button onclick="editSession('${s.id}')">✏️ Modifica / data</button><button onclick="delSession('${s.id}')">🗑 Elimina</button></div></div>`).join("")
+  :`<div class="card">Nessuna sessione salvata.</div>`);
+}
+function editSession(id){draft=JSON.parse(JSON.stringify(S.sessions.find(s=>s.id===id)));view="sessione";render()}
+function delSession(id){if(confirm("Eliminare questa sessione?")){S.sessions=S.sessions.filter(s=>s.id!==id);save();render()}}
+function e1rmEst(lift,kg,reps,rpe){
+ const bw=S.profile.bw,totalKg=LIFTS[lift].bw?bw+kg:kg;
+ const pct=Math.max(.5,1-(reps+(10-(rpe||10))-1)*.025);
+ const t=totalKg/pct;return Math.round((LIFTS[lift].bw?t-bw:t)*10)/10;
+}
+function renderProgressi(){
+ let h=`<h2>Progressi</h2><div class="kpis">
+  <div class="kpi"><span class="mut">Totale testato</span><b>${total()} kg</b></div>
+  <div class="kpi"><span class="mut">Sessioni</span><b>${S.sessions.length}</b></div></div>`;
+ Object.keys(LIFTS).forEach(l=>{
+   let best=null;
+   S.sessions.forEach(s=>s.exercises.filter(e=>e.lift===l).forEach(e=>e.sets.forEach(x=>{
+     if(x.kg===""||!x.reps)return;const est=e1rmEst(l,+x.kg,+x.reps,+x.rpe||10);
+     if(!best||est>best.est)best={est,kg:+x.kg,reps:x.reps,date:s.date,name:e.name};
+   })));
+   h+=`<div class="card"><b>${LIFTS[l].name}</b><div class="prescribed">${l==="squat"?S.profile.maxes[l]: "+"+S.profile.maxes[l]} <small>max testato</small></div>
+   <div class="mut">${best?`Miglior set loggato: ${fmtKg(best.kg)}×${best.reps} (${best.date}) · e1RM stimata ${best.est} kg (stima, non max)`:"Nessun set loggato."}</div></div>`;
+ });
+ $("#app").innerHTML=h;
+}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function renderAltro(){
+ $("#app").innerHTML=`<h2>Altro</h2>
+ <div class="card"><h3>Profilo / massimali testati</h3>
+ ${["bw"].map(k=>`<label class="mut">Peso corporeo kg</label><input type="number" step="0.1" value="${S.profile.bw}" onchange="S.profile.bw=+this.value;save();render()" style="width:100%">`).join("")}
+ ${Object.keys(LIFTS).map(l=>`<label class="mut">${LIFTS[l].name}</label><input type="number" step="0.5" value="${S.profile.maxes[l]}" onchange="S.profile.maxes['${l}']=+this.value;save();render()" style="width:100%">`).join("")}
+ <div class="mut">Totale: ${total()} kg. I dati restano in questo browser (localStorage), come il simulatore GdF: esporta per backup/trasferimento.</div></div>
+ <div class="card"><h3>Export / Import JSON</h3>
+ <div class="row"><button class="primary" onclick="download('streetlifting-export.json',JSON.stringify(S,null,2),'application/json')">⬇ Export JSON</button>
+ <button onclick="exportCsv()">⬇ Storico CSV</button></div>
+ <textarea id="imp" placeholder="Incolla qui un export JSON per importarlo"></textarea>
+ <button onclick="importJson()">⬆ Import JSON</button>
+ <input type="file" accept=".json,application/json" onchange="importFile(this)">
+ <div class="mut" id="msg"></div></div>
+ <div class="card"><h3>Reset</h3><button onclick="if(confirm('Reset Cycle 2? Lo storico viene cancellato.')){S=seed();save();render()}">↺ Ripristina Cycle 2</button></div>`;
+}
+function exportCsv(){
+ let csv="date,week,day,exercise,kg,reps,rpe,rir,color\n";
+ S.sessions.forEach(s=>s.exercises.forEach(e=>e.sets.forEach(x=>{csv+=[s.date,s.week,JSON.stringify(s.day),JSON.stringify(e.name),x.kg,x.reps,x.rpe,x.rir,x.color].join(",")+"\n"})));
+ download("streetlifting-storico.csv",csv,"text/csv");
+}
+function importJson(){try{const o=JSON.parse($("#imp").value);if(!o.weeks||!o.profile)throw 0;S=o;save();render();alert("Importato ✅")}catch(e){alert("JSON non valido")}}
+function importFile(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{$("#imp").value=t;importJson()})}
+function render(){nav();({piano:renderPiano,sessione:renderSessione,storico:renderStorico,progressi:renderProgressi,altro:renderAltro}[view])()}
+render();
+</script>
+</body>
+</html>
