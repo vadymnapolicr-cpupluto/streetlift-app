@@ -27,16 +27,26 @@ nav button{flex:1;background:none;border:0;border-radius:0;min-height:64px;font-
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.kpi b{font-size:26px;display:block}
 .mut{color:var(--mut);font-size:13px}.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--card2);font-size:12px;color:var(--mut)}
 textarea{width:100%;min-height:110px} .timer{font-size:34px;font-weight:850;text-align:center}
+.ver{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--acc);color:#111;font-size:12px;font-weight:800;vertical-align:middle}.verbtn{min-height:36px;padding:6px 12px;border-radius:999px;font-size:13px}footer{padding:18px 16px 28px;text-align:center;color:var(--mut);font-size:13px}.chg{margin:8px 0 0;padding-left:20px}.chg li{margin:4px 0;color:#c8d3e2;font-size:14px}
 @media(max-width:520px){.set{grid-template-columns:22px 1fr 1fr 1fr 1fr 38px;gap:4px}.prescribed{font-size:26px}}
 </style>
 </head>
 <body>
-<header><h1>🏋️ Streetlifting</h1><div class="sub" id="headSub"></div></header>
+<header><div class="row"><h1 class="grow">🏋️ Streetlifting <span class="ver">v2.1</span></h1><button class="verbtn" onclick="goChangelog()" aria-label="Novità e modifiche">Novità</button></div><div class="sub" id="headSub"></div><div class="sub">Versione v2.1 · Build 2026-12-29</div></header>
 <main id="app"></main>
+<footer>Streetlifting <b>v2.1</b> · Build 2026-12-29<br><button class="chip" style="margin-top:8px" onclick="goChangelog()">Novità / Modifiche</button></footer>
 <nav id="nav"></nav>
 <script>
 "use strict";
 const LS="streetlifting-vadym-v1";
+const APP_VERSION="v2.1",BUILD_DATE="2026-12-29";
+const CHANGELOG=[
+ {version:"v2.1",date:"2026-12-29",title:"Versione e changelog",items:["Numero di versione visibile in alto e in fondo all'app","Data di build mostrata in header, footer e scheda Altro","Sezione Novità / Modifiche con storico delle versioni, apribile con un tap da Novità"]},
+ {version:"v2",date:"2026-12-29",title:"Funzioni da inventario KoW",items:["Piano espandi/comprimi: singolo esercizio, tutto il giorno e settimana intera","Superset A/B/C e checklist per esercizio","Percentuale %1RM su peso prescritto e suggerito","Modifica kg/reps/RPE/recupero per set, copia, sostituisci, rimuovi e aggiungi esercizio custom","Timer sessione, contatore esercizi e rest timer con pausa, +15/-15s, preset, vibrazione e beep","Grafici progressi e1RM stimata e volume, compliance ultime 4 settimane","Calendario mensile nello Storico","Scheda Strumenti: calcolatore RPE/1RM, warm-up e tentativi PR, dischi e log peso corporeo"]},
+ {version:"v1",date:"2026-12-29",title:"Prima versione",items:["Cycle 2 precaricato: 1RM Week, Hypertrophy, Conditioning, Singles, Strength","Peso prescritto visibile in sessione, suggerimento separato ed etichettato come stima","Log set con kg, reps, RPE decimali, RIR e colore verde/nero/arancio/rosso","Sessioni retrodatabili e data modificabile","Set della sessione precedente visibili durante l'allenamento","Rest timer con recupero configurabile per esercizio, anche zero","Import/export JSON e export storico CSV","Massimali testati Pull +50, Dip +57.5, MU +12.5, Squat 125, totale 245"]}
+];
+function changelogHtml(){return `<div class="card" id="changelog"><h3>Novità / Modifiche</h3><div class="row"><span class="ver">${APP_VERSION}</span><span class="mut">Versione attuale · Build ${BUILD_DATE}</span></div>${CHANGELOG.map(c=>`<h3>${c.version} · ${c.date} — ${c.title}</h3><ul class="chg">${c.items.map(i=>`<li>${i}</li>`).join("")}</ul>`).join("")}</div>`}
+function goChangelog(){view="altro";render();setTimeout(()=>{const el=document.querySelector("#changelog");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50)}
 const LIFTS={pull:{name:"Competition Pull Up",max:50,bw:true},dip:{name:"Competition Dip",max:57.5,bw:true},mu:{name:"Bar Muscle Up",max:12.5,bw:true},squat:{name:"Competition Squat",max:125,bw:false}};
 const DAYS=[
  {id:"mon",label:"Lunedì",name:"1 PullUp 2 Squat",lifts:[["pull",1],["squat",2]]},
@@ -242,6 +252,7 @@ function renderProgressi(){
 function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 function renderAltro(){
  $("#app").innerHTML=`<h2>Altro</h2>
+ ${changelogHtml()}
  <div class="card"><h3>Profilo / massimali testati</h3>
  ${["bw"].map(k=>`<label class="mut">Peso corporeo kg</label><input type="number" step="0.1" value="${S.profile.bw}" onchange="S.profile.bw=+this.value;save();render()" style="width:100%">`).join("")}
  ${Object.keys(LIFTS).map(l=>`<label class="mut">${LIFTS[l].name}</label><input type="number" step="0.5" value="${S.profile.maxes[l]}" onchange="S.profile.maxes['${l}']=+this.value;save();render()" style="width:100%">`).join("")}
